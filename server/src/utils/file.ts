@@ -2,6 +2,7 @@ import fs from 'fs-extra';
 import crypto from 'crypto';
 import path from 'path';
 import { FileState } from '../types';
+import { getGlobMatcher } from './globMatcher';
 
 export async function getFileHash(filePath: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -55,22 +56,8 @@ export async function walkDirectory(dir: string): Promise<string[]> {
 }
 
 export function isIgnored(filePath: string, baseDir: string, patterns: string[]): boolean {
-  const relativePath = path.relative(baseDir, filePath).replace(/\\/g, '/');
-  
-  for (const pattern of patterns) {
-    if (pattern.includes('*')) {
-      const regex = new RegExp('^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$');
-      if (regex.test(relativePath) || regex.test(path.basename(relativePath))) {
-        return true;
-      }
-    } else {
-      if (relativePath.includes(pattern) || path.basename(relativePath) === pattern) {
-        return true;
-      }
-    }
-  }
-  
-  return false;
+  const matcher = getGlobMatcher(patterns);
+  return matcher.isIgnored(filePath, baseDir);
 }
 
 export async function copyFileWithDirs(src: string, dest: string): Promise<void> {
